@@ -188,41 +188,42 @@
    "0.1": {
     "certified": true,
     "calls": 3750.0,
-    "total": 17.211339451896492,
+    "total": 17.165653951931745,
     "selection": null,
     "improvement": 17.08277678489685,
-    "certification": 0.1285626669996418
+    "certification": 0.08287716703489423
    },
    "0.01": {
     "certified": false,
     "calls": 480000.0,
-    "total": 2659.045835622819,
+    "total": 2653.7006518244743,
     "selection": null,
     "improvement": 2643.337888240814,
-    "certification": 15.707947382004932
+    "certification": 10.362763583660126
    }
   },
   "SURF (N = 38)": {
    "0.1": {
     "certified": true,
     "calls": 3136.0,
-    "total": 14.554292578162858,
+    "total": 14.51574274385348,
     "selection": 0.0023224616480920076,
     "improvement": 14.444359991507426,
-    "certification": 0.10761012500734068
+    "certification": 0.06906029069796205
    },
    "0.01": {
     "certified": false,
     "calls": 480000.0,
-    "total": 2394.4855751299474,
+    "total": 2389.117851164192,
     "selection": 0.35254967818036675,
     "improvement": 2378.31640898576,
-    "certification": 15.816616466006963
+    "certification": 10.448892500251532
    }
   }
  },
  "time_split": {
   "paper_K2": {
+   "budget": 480000.0,
    "calls": 479995.0085587127,
    "wall": 3316.5022477308908,
    "certification": 6.892265835699315,

@@ -57,13 +57,27 @@ def geo(v):
     return None if any(x is None for x in v) else float(np.exp(np.mean(np.log(v))))
 
 
-def e3(x):
-    return "–" if x is None else f"{x:.2e}"
+SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 
-def s3(x):
-    """Three significant digits; whole numbers from 100 on."""
-    return "–" if x is None else f"{x:,.0f}" if abs(x) >= 100 else f"{x:.3g}"
+def sci(x, digits=3):
+    """A residual as in the response: 1.85 × 10⁻¹."""
+    if x is None:
+        return "–"
+    m, k = f"{x:.{digits - 1}e}".split("e")
+    return f"{m} × 10{str(int(k)).translate(SUP)}"
+
+
+def tol(e):
+    """A tolerance as in the response: 10⁻¹, 5 × 10⁻²."""
+    k = math.floor(math.log10(e) + 1e-9)
+    m = round(e / 10 ** k)
+    return ("" if m == 1 else f"{m} × ") + "10" + str(k).translate(SUP)
+
+
+def sec(x):
+    """A time as in the response: three decimals below 1, three significant digits below 100, whole numbers above."""
+    return "–" if x is None else f"{x:.3f}" if x < 1 else f"{x:.3g}" if x < 100 else f"{x:,.0f}"
 
 
 def pct(v):
@@ -101,8 +115,8 @@ def other_digits(runs):
             out[name] = dict(vals, K=K, paper_digits=digits == PAPER[K], conflict_rank=ranks.index(digits) + 1,
                              of=len(ranks))
             rows.append([f"{name} ({'paper' if digits == PAPER[K] else 'new'}; {ranks.index(digits) + 1} of {len(ranks)})",
-                         e3(vals["adaptive"])] +
-                        [f"{e3(vals[m])} ({vals[m] / vals['adaptive']:.1f}×), {'r' if m == 'uniform' else 'N'} = "
+                         sci(vals["adaptive"], 2)] +
+                        [f"{sci(vals[m], 2)} ({vals[m] / vals['adaptive']:.1f}×), {'r' if m == 'uniform' else 'N'} = "
                          f"{dict(BEST[K])[m]}" if m in vals else "not run" for m in ("uniform", "surf")])
     return out, ["Residual at the end of the budget (480,000 gradient calls); in brackets the ratio to GRAB.  The paper's "
                  "rows are its runs (results/k2.json, k3.json); the new digit sets are drawn at random "
@@ -128,8 +142,8 @@ def start_rule(runs):
                 per.append(vals)
             g = [geo([p[i] for p in per]) for i in range(len(BUDGETS))]
             out[f"K={K}"][variant] = dict(zip(map(str, BUDGETS), g))
-            rows.append([label] + [e3(v) + cfg for v in g])
-        md += table([f"MNIST, K = {K}"] + [f"{B:,} calls" for B in BUDGETS], rows)
+            rows.append([label] + [sci(v) + cfg for v in g])
+        md += table([f"MNIST, K={K}"] + [f"{B:,} calls" for B in BUDGETS], rows)
     return out, ["Residual of the bundle after B gradient calls.  Random initialization: every solve starts from a new "
                  "draw of the network's initialization; warm start: from the last accepted point of the run "
                  "(rebuttal/start_rule.py).", ""] + md
@@ -153,9 +167,10 @@ def scale(runs):
                  "bundle_bytes_per_point": p["bundle_bytes_per_point"],
                  "gpu_peak_gib": p["gpu_peak"] / 2 ** 30 if p.get("gpu_peak") else None}
             out.setdefault(f"K={K}", []).append(r)
-            rows.append([f"{r['d']:,} ({r['hidden']:,})", s3(r["exact_evaluation_ms"]),
-                         f"{100 * r['share_of_training_time']:.0f}%", s3(r["adding_the_point_ms"]),
-                         str(r["bundle_bytes_per_point"]), s3(r["gpu_peak_gib"])])
+            ms, two = r["exact_evaluation_ms"], (lambda v: "–" if v is None else f"{v:.2f}" if v < 1 else f"{v:.1f}")
+            rows.append([f"{r['d']:,} ({r['hidden']:,})", f"{ms:.1f}" if ms < 100 else f"{ms:,.0f}",
+                         f"{100 * r['share_of_training_time']:.0f}%", two(r["adding_the_point_ms"]),
+                         str(r["bundle_bytes_per_point"]), two(r["gpu_peak_gib"])])
         md += table([f"MNIST, K = {K}: parameters d (hidden width)", "Exact evaluation per stored point (ms)",
                      "Share of training time spent on exact evaluation", "Adding the point to the bundle (ms)",
                      "Bundle storage per point (bytes)", "Peak GPU memory (GiB)"], rows)
@@ -203,9 +218,10 @@ def gd(runs):
     for name, r in out.items():
         a, b = r["0.1"], r["0.01"]
 
-        def two(key, f=s3):
+        def two(key, f=sec):
             return f"{f(a[key])} / {f(b[key])}"
-        rows.append([name.split(" ")[0], "0.1 / 0.01", f"{'yes' if a['certified'] else 'no'} / {'yes' if b['certified'] else 'no'}",
+        rows.append([name.split(" ")[0], " / ".join(tol(e) for e in E),
+                     f"{'yes' if a['certified'] else 'no'} / {'yes' if b['certified'] else 'no'}",
                      f"{a['calls']:,.0f} / {b['calls']:,.0f}", two("total") + " s",
                      "none" if a["selection"] is None else two("selection") + " s", two("improvement") + " s",
                      "in selection" if name == "GRAB" else two("certification") + " s"])
@@ -224,22 +240,24 @@ def time_split(runs):
     wall = np.mean([x["profile"]["seconds"]["wall"] for x in sm])
     sel = np.mean([x["profile"]["seconds"]["selection"] for x in sm])
     total = wall + cert
-    out = {"paper_K2": {"calls": float(np.mean([x["spent"] for x in sm])), "wall": float(wall), "certification": float(cert),
+    out = {"paper_K2": {"budget": float(sm[0]["budget"]), "calls": float(np.mean([x["spent"] for x in sm])),
+                        "wall": float(wall), "certification": float(cert),
                         "time": float(total), "selection_share": float(sel / total),
                         "improvement_share": float((wall - sel) / total), "certification_share": float(cert / total)}}
     g = [load(runs / "gd" / f"grab_eps{e:g}" / "summary.json") for e in (0.05, 0.02, 0.01)]
     out["grab_gd"] = {str(x["eps"]): {"certified": x["certified"], "calls": x["gradient_calls"], "time": x["seconds"]["wall"],
                                       "selection_share": x["seconds"]["selection"] / x["seconds"]["wall"]} for x in g}
     p, q = out["paper_K2"], list(out["grab_gd"].values())
-    rows = [["Paper, K = 2", "none", "no test", f"{p['calls']:,.0f}", f"{p['time']:,.0f} s",
+    cert_col = [("yes" if x["certified"] else "no") for x in q]
+    rows = [["Paper, K = 2", "none", "no test", f"{p['budget']:,.0f}", f"{sec(p['time'])} s",
              f"{100 * p['selection_share']:.1f}% / {100 * p['improvement_share']:.1f}% / {100 * p['certification_share']:.1f}%"],
-            ["GRAB with GD, K = 2", " / ".join(out["grab_gd"]), " / ".join("yes" if x["certified"] else "no" for x in q),
-             " / ".join(f"{x['calls']:,.0f}" for x in q), " / ".join(s3(x["time"]) for x in q) + " s",
+            ["GRAB with GD, K = 2", " / ".join(out["grab_gd"]), cert_col[0] if len(set(cert_col)) == 1 else " / ".join(cert_col),
+             " / ".join(f"{x['calls']:,.0f}" for x in q), " / ".join(sec(x["time"]) for x in q) + " s",
              f"{pct([x['selection_share'] for x in q])} / {pct([1 - x['selection_share'] for x in q])} / in selection"]]
     return out, ["The paper's GRAB runs repeated with timers (rebuttal/timing.py, K = 2, RTX A5000; time includes one "
                  "certificate of the final bundle, one CPU thread) and GRAB with gradient descent to a tolerance "
                  "(rebuttal/gd.py).", ""] + \
-        table(["Run", "ε", "Certified", "Gradient calls", "Time", "Selection / improvement / certification"], rows)
+        table(["Run", "ϵ", "Certified", "Gradient calls", "Time", "Selection / improvement / certification"], rows)
 
 
 def k3_timing(runs):
@@ -267,9 +285,9 @@ def k3_timing(runs):
             out[label][str(eps)] = r
         q = list(out[label].values())
 
-        def col(key, f=s3, unit=""):
+        def col(key, f=sec, unit=""):
             return " / ".join(f(x[key]) for x in q) + unit
-        rows.append([label, "0.1 / 0.05 / 0.02", col("certified", str),
+        rows.append([label, " / ".join(tol(float(e)) for e in out[label]), col("certified", str),
                      col("calls", lambda v: f"{v:,.0f}"), col("m", lambda v: f"{v:,.0f}"),
                      "none" if name != "grab" else col("selection", unit=" s"), col("improvement", unit=" s"),
                      col("certification", unit=" s"), col("total", unit=" s"), f"{q[0]['kib_per_point']:.3f}",
@@ -278,8 +296,8 @@ def k3_timing(runs):
                  "RTX A5000), read at the first checkpoint whose certified residual is at most ε (not certified: the "
                  "end of the run); certification: the certificate of that bundle (one CPU thread).  Means over the "
                  "certified seeds (none certified: all seeds).", ""] + \
-        table(["Method", "Target ε", "Certified", "Gradient calls", "Bundle size", "Preference selection time",
-               "Improvement time", "Certification time", "Total time", "KiB / point", "Total"], rows)
+        table(["Method", "Target ϵ", "Certified?", "Gradient calls", "Bundle size", "Preference selection time",
+               "Improvement time", "Certification time", "Total time", "KiB / point", "Total MiB"], rows)
 
 
 TABLES = (("other_digits", "The paper's runs on other digits", other_digits),

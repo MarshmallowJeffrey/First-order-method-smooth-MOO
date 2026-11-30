@@ -175,75 +175,77 @@ def run_grab(eps, out_root, *, device, threads, store_dir=None, max_calls=None):
     L = L_max = float(np.max(problem.L))
     since, outer, certified, lam = 0, 0, False, None
     sel = EnvelopeSelector()
-    while True:
-        t1 = time.perf_counter()                                    # Step 1
-        value, lam_new = sel.solve(B.Q[:B.m])
-        st["sel"] += time.perf_counter() - t1
-        gn_star = gn(value)
-        if gn_star <= eps:
-            certified, reason = True, "certificate"
-            break
-        reason = room()
-        if reason:
-            break
-        lam, outer, stop = np.asarray(lam_new, dtype=float), outer + 1, None
-        t2 = time.perf_counter()                                    # Step 2
-        cache = {cur: (f, J)}
+    try:                                                            # the store is deleted however the run ends
         while True:
-            i = int(np.argmin(B.F[:B.m] @ lam - np.einsum("ikl,k,l->i", B.Q[:B.m], lam, lam) / (2.0 * L_max)))
-            xs = x if i == cur else B.store.get(i)
-            if i not in cache:
-                cache[i] = evaluate(xs)                             # its record again (gradients are not stored)
-                if cache[i] is None:
-                    raise FloatingPointError("non-finite values at a bundle point")
-            fs, Js = cache[i]
-            g = Js.T @ lam
-            g_norm, F = float(np.linalg.norm(g)), float(fs @ lam)
-            y = xs - g / L_max
-            rec = evaluate(y)
-            if decreases(rec, F, g_norm, L_max):
-                x, (f, J) = y, rec
-                cur = B.add(x, f, J, st["calls"], lam)
-                if L < L_max and outer == 1:                       # backtracking starts from the first calibration
-                    L = L_max
+            t1 = time.perf_counter()                                    # Step 1
+            value, lam_new = sel.solve(B.Q[:B.m])
+            st["sel"] += time.perf_counter() - t1
+            gn_star = gn(value)
+            if gn_star <= eps:
+                certified, reason = True, "certificate"
                 break
-            L_max *= 2.0
-            stop = room() or ("step size" if L_max > L_CEIL else None)
-            if stop:
+            reason = room()
+            if reason:
                 break
-        st["start"] += time.perf_counter() - t2
-        t3 = time.perf_counter()                                    # Step 3
-        while not stop:
-            g = J.T @ lam
-            g_norm, F = float(np.linalg.norm(g)), float(f @ lam)
-            if g_norm <= eps / 3.0:
-                break
-            stop = room()
-            if stop:
-                break
-            if since >= RELAX:
-                L, since = max(L / 2.0, L_FLOOR), 0
+            lam, outer, stop = np.asarray(lam_new, dtype=float), outer + 1, None
+            t2 = time.perf_counter()                                    # Step 2
+            cache = {cur: (f, J)}
             while True:
-                y = x - g / L
+                i = int(np.argmin(B.F[:B.m] @ lam - np.einsum("ikl,k,l->i", B.Q[:B.m], lam, lam) / (2.0 * L_max)))
+                xs = x if i == cur else B.store.get(i)
+                if i not in cache:
+                    cache[i] = evaluate(xs)                             # its record again (gradients are not stored)
+                    if cache[i] is None:
+                        raise FloatingPointError("non-finite values at a bundle point")
+                fs, Js = cache[i]
+                g = Js.T @ lam
+                g_norm, F = float(np.linalg.norm(g)), float(fs @ lam)
+                y = xs - g / L_max
                 rec = evaluate(y)
-                if decreases(rec, F, g_norm, L):
+                if decreases(rec, F, g_norm, L_max):
+                    x, (f, J) = y, rec
+                    cur = B.add(x, f, J, st["calls"], lam)
+                    if L < L_max and outer == 1:                       # backtracking starts from the first calibration
+                        L = L_max
                     break
-                L, since = 2.0 * L, 0
-                stop = room() or ("step size" if L > L_CEIL else None)
+                L_max *= 2.0
+                stop = room() or ("step size" if L_max > L_CEIL else None)
                 if stop:
                     break
+            st["start"] += time.perf_counter() - t2
+            t3 = time.perf_counter()                                    # Step 3
+            while not stop:
+                g = J.T @ lam
+                g_norm, F = float(np.linalg.norm(g)), float(f @ lam)
+                if g_norm <= eps / 3.0:
+                    break
+                stop = room()
+                if stop:
+                    break
+                if since >= RELAX:
+                    L, since = max(L / 2.0, L_FLOOR), 0
+                while True:
+                    y = x - g / L
+                    rec = evaluate(y)
+                    if decreases(rec, F, g_norm, L):
+                        break
+                    L, since = 2.0 * L, 0
+                    stop = room() or ("step size" if L > L_CEIL else None)
+                    if stop:
+                        break
+                if stop:
+                    break
+                L_max = max(L_max, L)
+                x, (f, J) = y, rec
+                cur = B.add(x, f, J, st["calls"], lam)
+                since += 1
+            st["gd"] += time.perf_counter() - t3
             if stop:
+                reason = stop
                 break
-            L_max = max(L_max, L)
-            x, (f, J) = y, rec
-            cur = B.add(x, f, J, st["calls"], lam)
-            since += 1
-        st["gd"] += time.perf_counter() - t3
-        if stop:
-            reason = stop
-            break
-    wall = time.time() - t0
-    B.store.close()
+        wall = time.time() - t0
+    finally:
+        B.store.close()
     if not certified:
         gn_star = gn(sel.solve(B.Q[:B.m])[0])
     np.savez_compressed(leg / "grams.npz", **B.arrays())
@@ -362,34 +364,36 @@ def run_baseline(method, out_root, *, device, threads, store_dir=None, budget=C.
         return True
 
     info = {}
-    if method == "uniform":                       # the snake order of abm.methods.run_uniform
-        grid = snake_grid(K, param)
-        for v in itertools.count():
-            k = node_index(v, len(grid))
-            if not visit(k, grid[k]):
-                break
-    else:                                          # SURF: slots, their order and the update of Phi of abm.methods
-        wgrid = np.linspace(0.0, 1.0, M.PHI_GRID_POINTS)
-        phi, quantiles = wgrid.copy(), np.arange(param + 1) / float(param)
-        rounds, stop, decision = 0, False, 0.0
-        while not stop:
-            t = time.perf_counter()
-            w_nodes = M.surf_place(phi, quantiles, wgrid)
-            decision += time.perf_counter() - t
-            for j in range(param + 1):
-                w = float(w_nodes[j])
-                if not visit(j, np.array([w, 1.0 - w])):
-                    stop = True
+    try:                                       # the store is deleted however the run ends
+        if method == "uniform":                       # the snake order of abm.methods.run_uniform
+            grid = snake_grid(K, param)
+            for v in itertools.count():
+                k = node_index(v, len(grid))
+                if not visit(k, grid[k]):
                     break
-            if not stop:
-                rounds += 1
+        else:                                          # SURF: slots, their order and the update of Phi of abm.methods
+            wgrid = np.linspace(0.0, 1.0, M.PHI_GRID_POINTS)
+            phi, quantiles = wgrid.copy(), np.arange(param + 1) / float(param)
+            rounds, stop, decision = 0, False, 0.0
+            while not stop:
                 t = time.perf_counter()
-                phi = M.surf_update_phi(w_nodes, np.asarray([p[1] for p in point], dtype=float), phi, wgrid,
-                                        M.SURF_ALPHA)
+                w_nodes = M.surf_place(phi, quantiles, wgrid)
                 decision += time.perf_counter() - t
-        info = {"slots": param + 1, "rounds": rounds, "decision_seconds": decision}
-    wall = time.time() - run.t0
-    run.B.store.close()
+                for j in range(param + 1):
+                    w = float(w_nodes[j])
+                    if not visit(j, np.array([w, 1.0 - w])):
+                        stop = True
+                        break
+                if not stop:
+                    rounds += 1
+                    t = time.perf_counter()
+                    phi = M.surf_update_phi(w_nodes, np.asarray([p[1] for p in point], dtype=float), phi, wgrid,
+                                            M.SURF_ALPHA)
+                    decision += time.perf_counter() - t
+            info = {"slots": param + 1, "rounds": rounds, "decision_seconds": decision}
+        wall = time.time() - run.t0
+    finally:
+        run.B.store.close()
     B, m = run.B, run.B.m
     run.ck_grads.append(run.calls)                                  # final checkpoint
     run.ck_wall.append(wall)

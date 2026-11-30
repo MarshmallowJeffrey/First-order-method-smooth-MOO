@@ -1,9 +1,10 @@
 # MNIST experiments of the author response
 
 The scripts in this folder rerun the MNIST experiments reported in the author response and make its tables.  They use
-the package `abm/` of this repository unchanged: each script calls the paper's code (`abm.experiment.run_leg`,
-`abm.methods`) and changes one thing from outside (a start rule, a timer, the width of the network, the step rule).
-Requirements are those of the repository (`requirements.txt`); the runs need a GPU with float64 support.
+the package `abm/` of this repository unchanged: the scripts call the paper's code (`abm.experiment.run_leg`,
+`abm.methods`) and change one thing from outside (the start rule, timers, the width of the network), and `gd.py`
+replaces the SVRG / Adam segments by gradient descent.  Requirements are those of the repository
+(`requirements.txt`); the runs need a GPU with float64 support.
 
 | table of the response | script | runs | GPU hours |
 |---|---|---|---|
