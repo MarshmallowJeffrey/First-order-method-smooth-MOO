@@ -196,6 +196,10 @@ All settings are in `abm/config.py`.
   from the saved state).  The continuation reproduces a single run bit for bit, so `scripts/run.py` runs every leg in
   one go.
 
+## Experiments of the author response
+
+`rebuttal/` reruns the MNIST experiments of the author response and makes their tables; see `rebuttal/README.md`.
+
 ## Citation
 
     @inproceedings{grab2027,

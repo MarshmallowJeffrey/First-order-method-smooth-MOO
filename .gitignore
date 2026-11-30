@@ -10,3 +10,6 @@ runs/
 # local experiment data, not part of this repository
 output/
 data/mnist/t10k-*
+
+# run folders of rebuttal/ (rebuttal/results/ holds what its tables need)
+runs_rebuttal/

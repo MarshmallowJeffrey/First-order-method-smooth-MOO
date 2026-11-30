@@ -1,0 +1,333 @@
+{
+ "other_digits": {
+  "{4, 9}": {
+   "adaptive": 0.0009824618075876047,
+   "uniform": 0.0068632194423516426,
+   "surf": 0.006271287610260333,
+   "K": 2,
+   "paper_digits": true,
+   "conflict_rank": 1,
+   "of": 45
+  },
+  "{2, 9}": {
+   "adaptive": 0.0004018399791194755,
+   "uniform": 0.004199884807075875,
+   "surf": 0.0024271134929326026,
+   "K": 2,
+   "paper_digits": false,
+   "conflict_rank": 26,
+   "of": 45
+  },
+  "{4, 7, 9}": {
+   "adaptive": 0.016126789817220388,
+   "uniform": 0.09037298146729622,
+   "K": 3,
+   "paper_digits": true,
+   "conflict_rank": 1,
+   "of": 120
+  },
+  "{0, 4, 8}": {
+   "adaptive": 0.0050486727335018,
+   "uniform": 0.02717154420544205,
+   "K": 3,
+   "paper_digits": false,
+   "conflict_rank": 101,
+   "of": 120
+  }
+ },
+ "start_rule": {
+  "K=2": {
+   "uniform_random": {
+    "48000": 0.18501775691813885,
+    "120000": 0.17870350437723614,
+    "240000": 0.16775697082750438,
+    "480000": 0.1626074560576371
+   },
+   "uniform_warm": {
+    "48000": 0.005719194986223463,
+    "120000": 0.004674095140840623,
+    "240000": 0.004132158279754022,
+    "480000": 0.0036908324356459176
+   },
+   "surf_random": {
+    "48000": 0.2059778304105174,
+    "120000": 0.1986932017036683,
+    "240000": 0.18709761991443127,
+    "480000": 0.18392787392322457
+   },
+   "surf_warm": {
+    "48000": 0.008592260313134379,
+    "120000": 0.006982135605951248,
+    "240000": 0.005721346964144626,
+    "480000": 0.004902198159158889
+   },
+   "grab": {
+    "48000": 0.002525974737659767,
+    "120000": 0.001623699305542144,
+    "240000": 0.001239542424199304,
+    "480000": 0.0009757677898678807
+   }
+  },
+  "K=3": {
+   "uniform_random": {
+    "48000": 0.38125227565756176,
+    "120000": 0.34166512789454134,
+    "240000": 0.32055908431093866,
+    "480000": 0.30304131824738395
+   },
+   "uniform_warm": {
+    "48000": 0.08681334065466915,
+    "120000": 0.06335801876038488,
+    "240000": 0.054490789564154436,
+    "480000": 0.048394025632030456
+   },
+   "grab": {
+    "48000": 0.045405223747059166,
+    "120000": 0.029668771083459177,
+    "240000": 0.021716936230055165,
+    "480000": 0.016208903231138674
+   }
+  }
+ },
+ "scale": {
+  "K=2": [
+   {
+    "d": 8098,
+    "hidden": 96,
+    "n": 11684,
+    "exact_evaluation_ms": 8.307599173228631,
+    "share_of_training_time": 0.1635807844586199,
+    "adding_the_point_ms": 0.09814737431709623,
+    "bundle_bytes_per_point": 72,
+    "gpu_peak_gib": 0.3390073776245117
+   },
+   {
+    "d": 65986,
+    "hidden": 960,
+    "n": 11684,
+    "exact_evaluation_ms": 41.184356242469164,
+    "share_of_training_time": 0.29757321447720686,
+    "adding_the_point_ms": 0.23834808330120394,
+    "bundle_bytes_per_point": 72,
+    "gpu_peak_gib": 0.6413497924804688
+   },
+   {
+    "d": 323266,
+    "hidden": 4800,
+    "n": 11684,
+    "exact_evaluation_ms": 181.89007513662125,
+    "share_of_training_time": 0.32080855843568745,
+    "adding_the_point_ms": 1.176746549116,
+    "bundle_bytes_per_point": 72,
+    "gpu_peak_gib": 1.9830951690673828
+   },
+   {
+    "d": 1288066,
+    "hidden": 19200,
+    "n": 11684,
+    "exact_evaluation_ms": 768.9635375636606,
+    "share_of_training_time": 0.3307498468072876,
+    "adding_the_point_ms": 4.179081900078805,
+    "bundle_bytes_per_point": 72,
+    "gpu_peak_gib": 7.020045757293701
+   }
+  ],
+  "K=3": [
+   {
+    "d": 8195,
+    "hidden": 96,
+    "n": 17526,
+    "exact_evaluation_ms": 15.077653988758778,
+    "share_of_training_time": 0.17107638086938262,
+    "adding_the_point_ms": 0.16595647857633716,
+    "bundle_bytes_per_point": 128,
+    "gpu_peak_gib": 0.49987316131591797
+   },
+   {
+    "d": 66947,
+    "hidden": 960,
+    "n": 17526,
+    "exact_evaluation_ms": 81.8028175467157,
+    "share_of_training_time": 0.35255982446768785,
+    "adding_the_point_ms": 0.5784979266993826,
+    "bundle_bytes_per_point": 128,
+    "gpu_peak_gib": 0.9503445625305176
+   },
+   {
+    "d": 328067,
+    "hidden": 4800,
+    "n": 17526,
+    "exact_evaluation_ms": 373.9699281897791,
+    "share_of_training_time": 0.39216013095241337,
+    "adding_the_point_ms": 2.834941170332707,
+    "bundle_bytes_per_point": 128,
+    "gpu_peak_gib": 2.9644999504089355
+   }
+  ]
+ },
+ "gd": {
+  "GRAB": {
+   "0.1": {
+    "certified": true,
+    "calls": 2962.0,
+    "total": 14.479419708251953,
+    "selection": 0.18223157012835145,
+    "improvement": 14.297188138123602,
+    "certification": null
+   },
+   "0.01": {
+    "certified": true,
+    "calls": 49668.0,
+    "total": 252.75917887687683,
+    "selection": 3.010944976005703,
+    "improvement": 249.74823390087113,
+    "certification": null
+   }
+  },
+  "Grid (r = 60)": {
+   "0.1": {
+    "certified": true,
+    "calls": 3750.0,
+    "total": 17.211339451896492,
+    "selection": null,
+    "improvement": 17.08277678489685,
+    "certification": 0.1285626669996418
+   },
+   "0.01": {
+    "certified": false,
+    "calls": 480000.0,
+    "total": 2659.045835622819,
+    "selection": null,
+    "improvement": 2643.337888240814,
+    "certification": 15.707947382004932
+   }
+  },
+  "SURF (N = 38)": {
+   "0.1": {
+    "certified": true,
+    "calls": 3136.0,
+    "total": 14.554292578162858,
+    "selection": 0.0023224616480920076,
+    "improvement": 14.444359991507426,
+    "certification": 0.10761012500734068
+   },
+   "0.01": {
+    "certified": false,
+    "calls": 480000.0,
+    "total": 2394.4855751299474,
+    "selection": 0.35254967818036675,
+    "improvement": 2378.31640898576,
+    "certification": 15.816616466006963
+   }
+  }
+ },
+ "time_split": {
+  "paper_K2": {
+   "calls": 479995.0085587127,
+   "wall": 3316.5022477308908,
+   "certification": 6.892265835699315,
+   "time": 3323.39451356659,
+   "selection_share": 0.005155130756340461,
+   "improvement_share": 0.9927710059669513,
+   "certification_share": 0.002073863276708216
+  },
+  "grab_gd": {
+   "0.05": {
+    "certified": true,
+    "calls": 8926.0,
+    "time": 45.47520565986633,
+    "selection_share": 0.011838048820539317
+   },
+   "0.02": {
+    "certified": true,
+    "calls": 24956.0,
+    "time": 128.38040733337402,
+    "selection_share": 0.011646208312045719
+   },
+   "0.01": {
+    "certified": true,
+    "calls": 49668.0,
+    "time": 252.75917887687683,
+    "selection_share": 0.011912307158872296
+   }
+  }
+ },
+ "k3_timing": {
+  "GRAB": {
+   "0.1": {
+    "m": 1045.0,
+    "calls": 9719.815131804176,
+    "selection": 2.6542171173108122,
+    "improvement": 75.27605288956936,
+    "certification": 0.5851950549210111,
+    "bundle_bytes": 133760.0,
+    "certified": "yes",
+    "certified_seeds": 3,
+    "total": 78.51546506180118,
+    "kib_per_point": 0.125
+   },
+   "0.05": {
+    "m": 4249.0,
+    "calls": 39549.59260527217,
+    "selection": 12.664852333099892,
+    "improvement": 305.8891752542307,
+    "certification": 2.08127693614612,
+    "bundle_bytes": 543872.0,
+    "certified": "yes",
+    "certified_seeds": 3,
+    "total": 320.6353045234767,
+    "kib_per_point": 0.125
+   },
+   "0.02": {
+    "m": 32076.0,
+    "calls": 298623.63060595683,
+    "selection": 232.30758149378622,
+    "improvement": 2313.7147661487884,
+    "certification": 13.351614860352129,
+    "bundle_bytes": 4105728.0,
+    "certified": "yes",
+    "certified_seeds": 3,
+    "total": 2559.3739625029266,
+    "kib_per_point": 0.125
+   }
+  },
+  "UD": {
+   "0.1": {
+    "m": 5077.0,
+    "calls": 47258.41150290996,
+    "selection": 0.0,
+    "improvement": 359.80039089289494,
+    "certification": 0.7394272489473224,
+    "bundle_bytes": 649856.0,
+    "certified": "yes",
+    "certified_seeds": 2,
+    "total": 360.53981814184226,
+    "kib_per_point": 0.125
+   },
+   "0.05": {
+    "m": 51557.0,
+    "calls": 479995.0085587127,
+    "selection": 0.0,
+    "improvement": 3683.3430664613843,
+    "certification": 4.159935435280204,
+    "bundle_bytes": 6599296.0,
+    "certified": "no",
+    "certified_seeds": 0,
+    "total": 3687.5030018966645,
+    "kib_per_point": 0.125
+   },
+   "0.02": {
+    "m": 51557.0,
+    "calls": 479995.0085587127,
+    "selection": 0.0,
+    "improvement": 3683.3430664613843,
+    "certification": 4.159935435280204,
+    "bundle_bytes": 6599296.0,
+    "certified": "no",
+    "certified_seeds": 0,
+    "total": 3687.5030018966645,
+    "kib_per_point": 0.125
+   }
+  }
+ }
+}
